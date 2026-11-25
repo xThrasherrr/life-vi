@@ -18,7 +18,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   e.respondWith(caches.open(CACHE).then(async (cache) => {
-    const hit = await cache.match(req, { ignoreSearch: true });
+    // ignoreVary: the build's tags are crossorigin, so a host that sends "Vary: Origin" would otherwise never match offline
+    const hit = await cache.match(req, { ignoreSearch: true, ignoreVary: true });
     const fresh = fetch(req).then((res) => {
       if (res.ok && res.type === 'basic') cache.put(req, res.clone());
       return res;
