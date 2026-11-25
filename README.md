@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="icons/logo.svg" alt="LIFE VI" width="520">
+  <img src="public/icons/logo.svg" alt="LIFE VI" width="520">
 
   <p><strong>A free habit tracker that runs your real life like an open-world game HUD.</strong></p>
 
@@ -132,11 +132,17 @@ Only from a backup. Clearing your browser's history or website data deletes LIFE
 
 ## For developers
 
-- Plain HTML, CSS and JavaScript, with no build step and no dependencies.
-- Run it locally with `python3 -m http.server 8000`, then open http://localhost:8000.
-- Run the tests with `node --test` (Node 20 or newer). The game rules live in `js/logic.js` and the screen code in `js/app.js`.
-- To publish a version, open the **Actions** tab, choose **Release**, press **Run workflow** and type the version number (for example `0.2.0`). The workflow runs the tests, publishes a GitHub release and updates the live app. A smoke test then checks the live site, and it runs again every day.
-- `sw.js` keeps the app working offline, and each release gets a fresh copy automatically.
+LIFE VI is built with Svelte 5 and TypeScript, and Vite turns it into static files. There's no server.
+
+- Install with `npm install` (Node 22.18 or newer), then run `npm run dev` and open http://localhost:5173. Run `npm run dev -- --host` to open it from your phone on the same Wi-Fi.
+- `npm test` runs the game-rule tests, and `npm run check` typechecks every component. `npm run build` writes the site to `dist/`, and `npm run preview` serves that build.
+- Where things live:
+  - `src/lib/logic.ts` holds the game rules: drain, sleep, missions, the wanted level and the save-file checks. It has no screen code, so the tests run it on its own.
+  - `src/lib/game.svelte.ts` holds the saved game as live state, the clock, and every action a tap can take.
+  - `src/lib/ui.svelte.ts` holds what's on screen, like the open sheet and the selected mission. It's never saved.
+  - `src/components/` has a folder for each part of the screen (`hud`, `menu`, `items`, `screens`, `alerts`, `missions`, `settings`), plus `shared` for the pieces they reuse: icons, bars, overlays and sheets.
+- To publish a version, open the **Actions** tab, choose **Release**, press **Run workflow** and type the version number (for example `0.2.0`). The workflow runs the checks and tests, builds the site, publishes a GitHub release and updates the live app. A smoke test then checks the live site, and it runs again every day.
+- `src/service-worker.js` keeps the app working offline. The build fills in its file list, so each build gets a fresh cache.
 
 ## License
 

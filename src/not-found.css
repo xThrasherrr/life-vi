@@ -1,0 +1,2 @@
+/* Styles for the 404 page: the app's global styles only, kept separate so the app page loads a single stylesheet in the right order. */
+@import './app.css';

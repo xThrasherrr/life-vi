@@ -25,6 +25,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "22.x"
+          cache: npm
       - name: Check the version number
         id: v
         env:
@@ -36,20 +37,22 @@ jobs:
             exit 1
           fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
-      - name: Tests
+      - name: Install
+        run: npm ci
+      - name: Typecheck and tests
         run: |
-          for f in js/*.js sw.js; do node --check "$f"; done
-          node --test
+          npm run check
+          npm test
       - name: Build the site
         env:
+          VITE_APP_VERSION: ${{ steps.v.outputs.version }}
           V: ${{ steps.v.outputs.version }}
         run: |
-          mkdir _site
-          cp -r index.html 404.html manifest.webmanifest sw.js css js fonts icons LICENSE LICENSES _site/
-          sed -i "s/export const VERSION = 'dev';/export const VERSION = '$V';/" _site/js/version.js
-          sed -i "s/'life-vi-dev'/'life-vi-$V'/" _site/sw.js
-          grep -q "VERSION = '$V'" _site/js/version.js && grep -q "'life-vi-$V'" _site/sw.js
-          (cd _site && zip -qr "../life-vi-v$V.zip" .)
+          npm run build
+          grep -q "\"life-vi-$V-" dist/sw.js
+          grep -lq "$V" dist/assets/*.js
+          cp -r LICENSE LICENSES dist/
+          (cd dist && zip -qr "../life-vi-v$V.zip" .)
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -57,7 +60,7 @@ jobs:
         run: gh release create "v$V" "life-vi-v$V.zip" --target "$GITHUB_SHA" --title "LIFE VI v$V" --generate-notes
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: _site
+          path: dist
 
   deploy:
     needs: release

@@ -1,7 +1,7 @@
-// Tests for LIFE VI's game rules (js/logic.js). Run with: node --test
+// Tests for LIFE VI's game rules (src/lib/logic.ts). Run with: node --test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as L from '../js/logic.js';
+import * as L from '../src/lib/logic.ts';
 
 const T0 = new Date(2026, 10, 24, 9, 0).getTime(); // Tue 24 Nov 2026, 9:00 AM local
 const min = (n) => n * 60e3;

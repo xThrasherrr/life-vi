@@ -14,34 +14,75 @@ export const ICONS = {
   shirt: 'Chores', phone: 'Family', dumbbell: 'Fitness', 'book-open': 'Growth',
   briefcase: 'Work', 'heart-pulse': 'Health', users: 'Social', wallet: 'Money',
   house: 'Home', 'graduation-cap': 'School', car: 'Errands', 'chef-hat': 'Food',
-};
+} as const;
 export const ITEMS = {
   meal: { stat: 'health', amount: 15 },
   water: { stat: 'health', amount: 5 },
   walk: { stat: 'energy', amount: 10 },
-};
-const STATS = ['health', 'energy', 'focus'];
-const SKILLS = ['stamina', 'sleep', 'discipline'];
-const SKILL_NAMES = { stamina: 'Stamina', sleep: 'Sleep', discipline: 'Discipline' };
-const LOW = {
+} as const;
+
+export type Stat = 'health' | 'energy' | 'focus';
+export type SkillName = 'stamina' | 'sleep' | 'discipline';
+export type MissionIcon = keyof typeof ICONS;
+export type ItemKind = keyof typeof ITEMS;
+export type LogKind = ItemKind | 'focus';
+
+export interface Mission {
+  id: number;
+  title: string;
+  icon: MissionIcon;
+  due: number | null;
+  daily: boolean;
+  status: 'open' | 'done';
+  doneAt: number | null;
+  lateNotified: boolean;
+}
+export interface Alert { id: number; from: string; msg: string; at: number; read: boolean }
+export interface Skill { lv: number; xp: number }
+export interface GameState {
+  v: 1;
+  last: number;
+  day: string;
+  stats: Record<Stat, number>;
+  respect: number;
+  streak: { count: number; day: string | null };
+  skills: Record<SkillName, Skill>;
+  missions: Mission[];
+  alerts: Alert[];
+  nextId: number;
+  focusUntil: number | null;
+  sleepStart: number | null;
+  burnt: boolean;
+  warned: Record<Stat, boolean>;
+  seenIntro: boolean;
+}
+export interface Gap { from: number; to: number }
+export interface WantedReason { key: string; missionId: number | null; icon: MissionIcon | 'moon'; text: string }
+export interface LogResult { stat: Stat; gained: number; started?: boolean; stopped?: boolean }
+export interface MissionInput { title: string; icon: string; due: number | null; daily: boolean }
+
+const STATS: Stat[] = ['health', 'energy', 'focus'];
+const SKILLS: SkillName[] = ['stamina', 'sleep', 'discipline'];
+const SKILL_NAMES: Record<SkillName, string> = { stamina: 'Stamina', sleep: 'Sleep', discipline: 'Discipline' };
+const LOW: Record<Stat, [string, string]> = {
   health: ['Your Body', 'Health is low. Eat something real and drink some water.'],
   energy: ['Your Legs', 'Energy is low. A walk or a nap would fix this.'],
   focus: ['Your Brain', 'Focus is gone. Put the phone down for 25 minutes.'],
 };
 
-const clamp = (v) => Math.max(0, Math.min(100, v));
+const clamp = (v: number) => Math.max(0, Math.min(100, v));
 
-export function dayKey(ms) {
+export function dayKey(ms: number): string {
   const d = new Date(ms);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
-export function startOfDay(ms) {
+export function startOfDay(ms: number): number {
   const d = new Date(ms);
   d.setHours(0, 0, 0, 0);
   return d.getTime();
 }
 
-export function freshState(now) {
+export function freshState(now: number): GameState {
   return {
     v: 1,
     last: now,
@@ -61,15 +102,15 @@ export function freshState(now) {
   };
 }
 
-export function notify(s, from, msg, now) {
+export function notify(s: GameState, from: string, msg: string, now: number): void {
   s.alerts.unshift({ id: s.nextId++, from, msg, at: now, read: false });
   if (s.alerts.length > MAX_ALERTS) s.alerts.length = MAX_ALERTS;
 }
-export const unreadCount = (s) => s.alerts.filter((a) => !a.read).length;
-export function markAllRead(s) { for (const a of s.alerts) a.read = true; }
+export const unreadCount = (s: GameState): number => s.alerts.filter((a) => !a.read).length;
+export function markAllRead(s: GameState): void { for (const a of s.alerts) a.read = true; }
 
-function bump(s, stat, n) { s.stats[stat] = clamp(s.stats[stat] + n); }
-function gainXp(s, skill, n, now) {
+function bump(s: GameState, stat: Stat, n: number) { s.stats[stat] = clamp(s.stats[stat] + n); }
+function gainXp(s: GameState, skill: SkillName, n: number, now: number) {
   const k = s.skills[skill];
   k.xp += n;
   while (k.xp >= 100) {
@@ -79,7 +120,7 @@ function gainXp(s, skill, n, now) {
   }
 }
 
-function drain(s, from, to) {
+function drain(s: GameState, from: number, to: number) {
   const hours = (to - from) / HOUR;
   s.stats.health = clamp(s.stats.health - DRAIN.health * hours);
   s.stats.energy = clamp(s.stats.energy - DRAIN.energy * hours);
@@ -89,13 +130,13 @@ function drain(s, from, to) {
 }
 
 // Away long enough that we should ask whether the gap was sleep, before draining for it.
-export function pendingGap(s, now) {
+export function pendingGap(s: GameState, now: number): Gap | null {
   if (s.sleepStart !== null || s.burnt) return null;
   return now - s.last >= GAP_ASK_MS ? { from: s.last, to: now } : null;
 }
 
 // Advance the world to `now`: drain, finish focus sessions, roll the day, raise alerts.
-export function tick(s, now) {
+export function tick(s: GameState, now: number): void {
   if (now < s.last) s.last = now; // device clock moved backwards: skip, don't refill
   if (s.sleepStart === null && !s.burnt) {
     drain(s, s.last, now);
@@ -124,21 +165,21 @@ export function tick(s, now) {
   }
 }
 
-function sameTimeOn(dayStart, ms) {
+function sameTimeOn(dayStart: number, ms: number): number {
   const src = new Date(ms), d = new Date(dayStart);
   d.setHours(src.getHours(), src.getMinutes(), 0, 0);
   return d.getTime();
 }
 
 // New day: reopen daily missions, clear finished one-offs, report missed dailies.
-export function rollover(s, now) {
+export function rollover(s: GameState, now: number): void {
   const today = dayKey(now);
   if (s.day === today) return;
   const start = startOfDay(now);
-  s.missions = s.missions.filter((m) => m.daily || m.status !== 'done' || m.doneAt >= start);
+  s.missions = s.missions.filter((m) => m.daily || m.status !== 'done' || (m.doneAt ?? 0) >= start);
   for (const m of s.missions) {
     if (!m.daily || m.due === null) continue;
-    const doneBeforeToday = m.status === 'done' && m.doneAt < start;
+    const doneBeforeToday = m.status === 'done' && (m.doneAt ?? 0) < start;
     if (m.due >= start && !doneBeforeToday) continue;
     if (m.status === 'open') notify(s, 'Dispatch', `You missed ${m.title} yesterday.`, now);
     if (m.due < start) m.due = sameTimeOn(start, m.due);
@@ -149,29 +190,29 @@ export function rollover(s, now) {
   s.day = today;
 }
 
-export function wantedReasons(s, now) {
-  const reasons = s.missions
+export function wantedReasons(s: GameState, now: number): WantedReason[] {
+  const reasons: WantedReason[] = s.missions
     .filter((m) => m.status === 'open' && m.due !== null && now > m.due)
-    .map((m) => ({ key: `m${m.id}`, missionId: m.id, icon: m.icon, text: `Suspect missed a deadline: ${m.title} (${lateText(now - m.due)}).` }));
+    .map((m) => ({ key: `m${m.id}`, missionId: m.id, icon: m.icon, text: `Suspect missed a deadline: ${m.title} (${lateText(now - (m.due as number))}).` }));
   const hour = new Date(now).getHours();
   if (s.sleepStart === null && hour < 5) reasons.push({ key: 'night', missionId: null, icon: 'moon', text: 'Suspect is still awake past midnight.' });
   return reasons.slice(0, MAX_STARS);
 }
 
-export function streakCount(s, now) {
+export function streakCount(s: GameState, now: number): number {
   const today = dayKey(now), yesterday = dayKey(startOfDay(now) - 1);
   return s.streak.day === today || s.streak.day === yesterday ? s.streak.count : 0;
 }
 
 // Returns what the tap did, so the screen can show it: points gained (0 when the bar was already full), or a started focus session
-export function logItem(s, kind, now) {
+export function logItem(s: GameState, kind: string, now: number): LogResult | null {
   if (kind === 'focus') {
     if (s.focusUntil !== null) return stopFocus(s, now);
     s.focusUntil = now + FOCUS_MS;
     return { stat: 'focus', gained: 0, started: true };
   }
-  const item = ITEMS[kind];
-  if (!item) return null;
+  if (!Object.hasOwn(ITEMS, kind)) return null;
+  const item = ITEMS[kind as ItemKind];
   const before = s.stats[item.stat];
   bump(s, item.stat, item.amount);
   if (kind === 'walk') gainXp(s, 'stamina', 10, now);
@@ -179,7 +220,7 @@ export function logItem(s, kind, now) {
 }
 
 // Stopping early pays the share of the +20 earned so far; the Discipline bonus stays for full sessions
-export function stopFocus(s, now) {
+export function stopFocus(s: GameState, now: number): LogResult | null {
   if (s.focusUntil === null) return null;
   const elapsed = Math.min(Math.max(now - (s.focusUntil - FOCUS_MS), 0), FOCUS_MS);
   const before = s.stats.focus;
@@ -188,7 +229,7 @@ export function stopFocus(s, now) {
   return { stat: 'focus', gained: Math.round(s.stats.focus - before), stopped: true };
 }
 
-function restoreFromSleep(s, hours, now) {
+function restoreFromSleep(s: GameState, hours: number, now: number): number {
   const h = Math.min(Math.max(hours, 0), MAX_SLEEP_HOURS);
   bump(s, 'health', Math.min(25, h * 3));
   bump(s, 'energy', h * 12.5);
@@ -200,12 +241,12 @@ function restoreFromSleep(s, hours, now) {
   notify(s, 'Your Body', `You slept ${durationText(h * HOUR)}. Health, Energy and Focus refilled.`, now);
   return h;
 }
-export function startSleep(s, now) {
+export function startSleep(s: GameState, now: number): void {
   tick(s, now);
   s.sleepStart = now;
   s.focusUntil = null;
 }
-export function wake(s, now) {
+export function wake(s: GameState, now: number): number {
   if (s.sleepStart === null) return 0;
   const hours = (now - s.sleepStart) / HOUR;
   s.sleepStart = null;
@@ -213,50 +254,51 @@ export function wake(s, now) {
   rollover(s, now);
   return h;
 }
-export function cancelSleep(s, now) {
+export function cancelSleep(s: GameState, now: number): void {
   // tapped Sleep by mistake: no refill, and no drain for the few minutes it was on
   s.sleepStart = null;
   s.last = now;
 }
-export function acceptGapAsSleep(s, gap) {
+export function acceptGapAsSleep(s: GameState, gap: Gap): number {
   const h = restoreFromSleep(s, (gap.to - gap.from) / HOUR, gap.to);
   rollover(s, gap.to);
   return h;
 }
 
-export function cleanMissionInput(input, now) {
+export function cleanMissionInput(input: Partial<MissionInput>, now: number): Pick<Mission, 'title' | 'icon' | 'due' | 'daily'> {
   const title = String(input.title ?? '').trim().replace(/\s+/g, ' ');
   if (!title) throw new Error('Give the mission a name.');
   if (title.length > MAX_TITLE) throw new Error(`Keep the name to ${MAX_TITLE} characters.`);
-  if (!Object.hasOwn(ICONS, input.icon)) throw new Error('Pick an icon.');
-  const due = input.due === null || input.due === '' || input.due === undefined ? null : Number(input.due);
+  if (typeof input.icon !== 'string' || !Object.hasOwn(ICONS, input.icon)) throw new Error('Pick an icon.');
+  const rawDue: unknown = input.due;
+  const due = rawDue === null || rawDue === '' || rawDue === undefined ? null : Number(rawDue);
   if (due !== null && !Number.isFinite(due)) throw new Error('That deadline is not a valid date.');
   const daily = Boolean(input.daily);
   if (daily && due === null) throw new Error('A daily mission needs a time.');
-  return { title, icon: input.icon, due: daily ? nextDaily(due, now) : due, daily };
+  return { title, icon: input.icon as MissionIcon, due: daily ? nextDaily(due as number, now) : due, daily };
 }
 // A daily mission starts at its time today, or tomorrow if that time has already passed
-function nextDaily(due, now) {
+function nextDaily(due: number, now: number): number {
   const today = sameTimeOn(startOfDay(now), due);
   return today > now ? today : sameTimeOn(startOfDay(now) + DAY + HOUR, due);
 }
-export function addMission(s, input, now) {
+export function addMission(s: GameState, input: Partial<MissionInput>, now: number): Mission {
   if (s.missions.length >= MAX_MISSIONS) throw new Error(`You can have ${MAX_MISSIONS} missions at a time.`);
   const c = cleanMissionInput(input, now);
-  const m = { id: s.nextId++, title: c.title, icon: c.icon, due: c.due, daily: c.daily, status: 'open', doneAt: null, lateNotified: c.due !== null && now > c.due };
+  const m: Mission = { id: s.nextId++, title: c.title, icon: c.icon, due: c.due, daily: c.daily, status: 'open', doneAt: null, lateNotified: c.due !== null && now > c.due };
   s.missions.push(m);
   return m;
 }
-export function editMission(s, id, input, now) {
+export function editMission(s: GameState, id: number, input: Partial<MissionInput>, now: number): Mission {
   const m = s.missions.find((x) => x.id === id);
   if (!m) throw new Error('That mission no longer exists.');
   const c = cleanMissionInput(input, now);
   Object.assign(m, { title: c.title, icon: c.icon, due: c.due, daily: c.daily, lateNotified: c.due !== null && now > c.due });
   return m;
 }
-export function deleteMission(s, id) { s.missions = s.missions.filter((m) => m.id !== id); }
+export function deleteMission(s: GameState, id: number): void { s.missions = s.missions.filter((m) => m.id !== id); }
 
-export function completeMission(s, id, now) {
+export function completeMission(s: GameState, id: number, now: number): { mission: Mission; wasLate: boolean } | null {
   const m = s.missions.find((x) => x.id === id);
   if (!m || m.status === 'done') return null;
   const wasLate = m.due !== null && now > m.due;
@@ -272,19 +314,19 @@ export function completeMission(s, id, now) {
   return { mission: m, wasLate };
 }
 
-export function durationText(ms) {
+export function durationText(ms: number): string {
   const mins = Math.max(0, Math.round(ms / 60e3));
   const h = Math.floor(mins / 60), m = mins % 60;
   return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
 }
-export function lateText(ms) {
+export function lateText(ms: number): string {
   const days = Math.floor(ms / DAY);
   if (days >= 1) return `${days} day${days > 1 ? 's' : ''} late`;
   const hours = Math.floor(ms / HOUR);
   if (hours >= 1) return `${hours} hour${hours > 1 ? 's' : ''} late`;
   return `${Math.max(1, Math.floor(ms / 60e3))} min late`;
 }
-export function shortLate(ms) {
+export function shortLate(ms: number): string {
   const days = Math.floor(ms / DAY);
   if (days >= 1) return `${days}d late`;
   const hours = Math.floor(ms / HOUR);
@@ -293,15 +335,15 @@ export function shortLate(ms) {
 
 // ---- Save-file validation: everything loaded from storage or a backup file passes through here ----
 
-const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
-const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
-const time = (v) => num(v, 0, 8.64e15);
-const str = (v, max) => typeof v === 'string' && v.length <= max;
+const isObj = (v: unknown): v is Record<string, any> => v !== null && typeof v === 'object' && !Array.isArray(v);
+const num = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+const int = (v: unknown, lo: number, hi: number) => Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
+const time = (v: unknown) => num(v, 0, 8.64e15);
+const str = (v: unknown, max: number): v is string => typeof v === 'string' && v.length <= max;
 
-export function validateState(raw) {
-  const fail = (what) => { throw new Error(`Save data is not valid (${what}).`); };
-  if (!isObj(raw) || raw.v !== 1) fail('version');
+export function validateState(raw: unknown): GameState {
+  const fail = (what: string): never => { throw new Error(`Save data is not valid (${what}).`); };
+  if (!isObj(raw) || raw.v !== 1) return fail('version');
   const out = freshState(0);
   if (!time(raw.last)) fail('last');
   out.last = raw.last;
@@ -322,9 +364,9 @@ export function validateState(raw) {
   if (!int(raw.nextId, 1, 1e12)) fail('nextId');
   out.nextId = raw.nextId;
   if (!Array.isArray(raw.missions) || raw.missions.length > MAX_MISSIONS) fail('missions');
-  const ids = new Set();
-  out.missions = raw.missions.map((m, i) => {
-    if (!isObj(m) || !int(m.id, 1, 1e12) || ids.has(m.id) || m.id >= raw.nextId) fail(`missions[${i}].id`);
+  const ids = new Set<number>();
+  out.missions = raw.missions.map((m: unknown, i: number): Mission => {
+    if (!isObj(m) || !int(m.id, 1, 1e12) || ids.has(m.id) || m.id >= raw.nextId) return fail(`missions[${i}].id`);
     ids.add(m.id);
     if (!str(m.title, MAX_TITLE) || !m.title.trim()) fail(`missions[${i}].title`);
     if (!Object.hasOwn(ICONS, m.icon)) fail(`missions[${i}].icon`);
@@ -335,8 +377,8 @@ export function validateState(raw) {
     return { id: m.id, title: m.title, icon: m.icon, due: m.due, daily: m.daily, status: m.status, doneAt: m.doneAt, lateNotified: m.lateNotified === true };
   });
   if (!Array.isArray(raw.alerts) || raw.alerts.length > MAX_ALERTS) fail('alerts');
-  out.alerts = raw.alerts.map((a, i) => {
-    if (!isObj(a) || !int(a.id, 1, 1e12) || !str(a.from, 40) || !str(a.msg, 300) || !time(a.at)) fail(`alerts[${i}]`);
+  out.alerts = raw.alerts.map((a: unknown, i: number): Alert => {
+    if (!isObj(a) || !int(a.id, 1, 1e12) || !str(a.from, 40) || !str(a.msg, 300) || !time(a.at)) return fail(`alerts[${i}]`);
     return { id: a.id, from: a.from, msg: a.msg, at: a.at, read: a.read === true };
   });
   if (!(raw.focusUntil === null || time(raw.focusUntil))) fail('focusUntil');

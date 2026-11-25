@@ -2,3 +2,5 @@
 *.log
 .impeccable/
 .wrangler/
+node_modules/
+dist/

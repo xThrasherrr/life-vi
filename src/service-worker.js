@@ -1,12 +1,7 @@
 // LIFE VI service worker: keeps a copy of the app's own files so it opens offline. It never reads or sends user data.
-const CACHE = 'life-vi-dev'; // the release workflow stamps the version in, so every release gets a fresh cache
-const FILES = [
-  './', './index.html', './manifest.webmanifest', './css/app.css', './js/app.js', './js/logic.js', './js/version.js',
-  './icons/logo-clear.svg', './icons/favicon.svg', './icons/favicon-32.png', './icons/icon-192.png', './icons/icon-512.png',
-  './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
-  './fonts/barlow-condensed-600.woff2', './fonts/barlow-condensed-700.woff2', './fonts/barlow-condensed-800.woff2',
-  './fonts/barlow-semi-condensed-500.woff2', './fonts/barlow-semi-condensed-600.woff2',
-];
+// The build (vite.config.ts) writes the cache name and file list in, and fails if these two placeholders are missing.
+const CACHE = 'life-vi-dev'; // becomes life-vi-<version>-<hash of the files>, so any change gets a fresh cache
+const FILES = []; // becomes every file in the build
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

@@ -1,0 +1,127 @@
+/* LIFE VI global styles: fonts, colour tokens, the screen frame and the shared buttons, tabs and cards. Component styles live in each component. */
+
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-style: normal; font-display: swap; src: url("/fonts/barlow-condensed-600.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-style: normal; font-display: swap; src: url("/fonts/barlow-condensed-700.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-style: normal; font-display: swap; src: url("/fonts/barlow-condensed-800.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 500; font-style: normal; font-display: swap; src: url("/fonts/barlow-semi-condensed-500.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; font-style: normal; font-display: swap; src: url("/fonts/barlow-semi-condensed-600.woff2") format("woff2"); }
+
+:root {
+  --ground: #0f0e0c;
+  --tile: rgba(38, 37, 32, 0.74);
+  --tile-strip: rgba(0, 0, 0, 0.4);
+  --row: rgba(30, 29, 26, 0.9);
+  --line: rgba(255, 255, 255, 0.1);
+  --white: #f4f4f1;
+  --muted: #bdbcb6;
+  --ink: #111110;
+  --health: #fba1c2;
+  --health-dim: #4d4449;
+  --energy: #61f1d0;
+  --energy-dim: #23463c;
+  --focus: #a687f9;
+  --focus-dim: #342c46;
+  --sleep: #8fb4ff;
+  --wanted: #d21c30;
+  --wanted-off: #161616;
+  --badge: #a3192a;
+  --respect: #9b84e8;
+  --streak: #6cc070;
+  --tab-edge: #a3283a;
+  --late: #ff7a86;
+  --font-hud: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-text: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --shadow-text: 0 1px 0 #000, 0 0 3px rgba(0, 0, 0, 0.85);
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; } /* components set display; hidden must still win */
+html { background: var(--ground); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--ground); color: var(--white); font-family: var(--font-text); font-size: 15px; line-height: 1.35; }
+::selection { background: var(--white); color: var(--ink); }
+button, input { font: inherit; color: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.i.solid { fill: currentColor; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.noscript { padding: 24px; text-align: center; }
+
+/* Colour roles: set --c (and --dim for bars) for everything inside */
+.c-health { --c: var(--health); --dim: var(--health-dim); }
+.c-energy { --c: var(--energy); --dim: var(--energy-dim); }
+.c-focus { --c: var(--focus); --dim: var(--focus-dim); }
+.c-sleep { --c: var(--sleep); }
+.c-wanted { --c: var(--wanted); }
+.c-respect { --c: var(--respect); }
+.c-streak { --c: var(--streak); }
+.c-white { --c: var(--white); }
+
+/* The screen frame, shared with the 404 page */
+.screen {
+  position: relative; isolation: isolate;
+  max-width: 480px; min-height: 100vh; min-height: 100dvh; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) max(12px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 12px) max(12px, env(safe-area-inset-left, 0px));
+  overflow: hidden;
+}
+.world {
+  position: absolute; inset: 0; z-index: -2; transition: filter 0.8s;
+  background:
+    radial-gradient(55% 5% at 52% 16%, rgba(255, 246, 222, 0.32), transparent 70%),
+    radial-gradient(26% 3.5% at 14% 15%, rgba(255, 250, 236, 0.4), transparent 70%),
+    radial-gradient(22% 3% at 86% 14%, rgba(255, 236, 200, 0.3), transparent 70%),
+    radial-gradient(22% 16% at 4% 34%, rgba(205, 40, 44, 0.38), transparent 70%),
+    radial-gradient(30% 22% at 94% 44%, rgba(255, 168, 92, 0.16), transparent 70%),
+    radial-gradient(40% 26% at 72% 78%, rgba(90, 120, 135, 0.2), transparent 70%),
+    radial-gradient(36% 24% at 22% 70%, rgba(150, 108, 70, 0.22), transparent 70%),
+    linear-gradient(180deg, #1d1c17 0%, #15140f 55%, #0d0c0a 100%);
+}
+.vignette { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(120% 90% at 50% 45%, transparent 50%, rgba(0, 0, 0, 0.6)); }
+.screen.wasted .world { filter: grayscale(1) brightness(0.55); }
+.stage { flex: 1; display: grid; place-items: center; } /* centres the 404 card */
+
+/* Tabs: the Missions/Skills switch and the title of every sheet */
+.tabs { display: flex; align-items: stretch; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+.tabs::after { content: ""; width: 4px; background: var(--tab-edge); }
+.tab {
+  margin: 0; font-family: var(--font-hud); font-weight: 800; font-size: 16px; line-height: 1.35; letter-spacing: 0.02em; text-transform: uppercase;
+  padding: 3px 11px 2px; border: 0; border-radius: 0; cursor: pointer; background: rgba(30, 31, 33, 0.9); color: var(--white);
+}
+.tab[aria-selected="true"], .tab.is-on { background: var(--white); color: var(--ink); cursor: default; }
+button.tab:not([aria-selected="true"]):hover { background: rgba(60, 61, 64, 0.95); }
+
+/* Buttons */
+.c-btn {
+  font-family: var(--font-hud); font-weight: 800; font-size: 14px; text-transform: uppercase; letter-spacing: 0.03em;
+  background: var(--white); color: var(--ink); border: 0; padding: 4px 12px 3px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  text-decoration: none;
+}
+.c-btn:hover { background: #ffffff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25); }
+.c-btn:active { transform: translateY(1px); }
+.c-btn:disabled { background: rgba(244, 244, 241, 0.35); cursor: not-allowed; box-shadow: none; transform: none; }
+.c-btn.c-icon { padding: 4px 7px; }
+.c-btn.c-icon .i { width: 15px; height: 15px; }
+.c-btn.big { font-size: 17px; padding: 10px 20px 9px; }
+.ghost {
+  font-family: var(--font-hud); font-weight: 700; font-size: 15px; text-transform: uppercase; letter-spacing: 0.03em;
+  background: rgba(255, 255, 255, 0.06); color: var(--white); border: 1px solid var(--line); padding: 8px 14px 7px; cursor: pointer;
+}
+.ghost:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.24); }
+.row-act {
+  display: flex; align-items: center; gap: 10px; padding: 11px 12px; background: var(--row); border: 1px solid var(--line); color: var(--white);
+  font-family: var(--font-hud); font-weight: 700; font-size: 16px; text-transform: uppercase; letter-spacing: 0.02em; text-decoration: none; cursor: pointer; text-align: left;
+}
+.row-act:hover { background: rgba(58, 57, 50, 0.9); border-color: rgba(255, 255, 255, 0.24); }
+.ghost.danger, .row-act.danger { color: var(--late); }
+.ghost.armed, .row-act.armed { background: var(--wanted); color: #fff; border-color: var(--wanted); }
+
+/* Labels, cards and button groups used across overlays and sheets */
+.label { font-family: var(--font-hud); font-weight: 700; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0; }
+.card { width: 100%; display: grid; justify-items: center; gap: 12px; text-align: center; }
+.card p { margin: 0; max-width: 32ch; text-shadow: var(--shadow-text); }
+.big-title { margin: 0; font-family: var(--font-hud); font-weight: 800; font-size: 44px; line-height: 0.95; text-transform: uppercase; text-shadow: var(--shadow-text); }
+.btn-col { display: grid; gap: 8px; justify-items: stretch; width: min(100%, 300px); }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
