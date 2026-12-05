@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/icons/logo.svg" alt="LIFE VI" width="520">
 
-  <p><strong>A free habit tracker that runs your real life like an open-world game HUD.</strong></p>
+  <p><strong>A free habit tracker styled like an open-world game HUD.</strong></p>
 
   <p>
     <a href="https://life-vi.xthrasherrr.dev/"><img src="https://img.shields.io/badge/Open_the_app-life--vi.xthrasherrr.dev-ff4fa3?style=for-the-badge" alt="Open the app"></a>
@@ -10,32 +10,17 @@
   <p>
     <a href="https://github.com/xThrasherrr/life-vi/releases/latest"><img src="https://img.shields.io/github/v/release/xThrasherrr/life-vi?label=version&color=3ce6ff" alt="Latest version"></a>
     <a href="https://github.com/xThrasherrr/life-vi/actions/workflows/ci.yml"><img src="https://github.com/xThrasherrr/life-vi/actions/workflows/ci.yml/badge.svg" alt="Tests"></a>
-    <img src="https://img.shields.io/badge/price-free-a687f9" alt="Price: free">
-    <img src="https://img.shields.io/badge/your_data-stays_on_your_phone-61f1d0" alt="Your data stays on your phone">
-    <img src="https://img.shields.io/badge/works-offline-fba1c2" alt="Works offline">
     <a href="LICENSE"><img src="https://img.shields.io/github/license/xThrasherrr/life-vi?color=lightgrey" alt="License: GPL-3.0"></a>
   </p>
 </div>
 
 ---
 
-LIFE VI turns your day into a game screen. Three bars at the top (Health, Energy and Focus) drain as the hours go by, and you refill them by logging real things: meals, water, walks, focus sessions and sleep. Your to-dos become missions, and every mission that runs past its deadline adds a star to your wanted level until you finish it.
+LIFE VI puts three bars at the top of the screen (Health, Energy and Focus). They drain as the hours go by, and you refill them by logging meals, water, walks, focus sessions and sleep. Your to-dos become missions, and every mission past its deadline adds a star to your wanted level until you finish it.
 
-It runs in your phone's web browser. There's nothing to buy, no account to make, and no app store involved.
-
-LIFE VI is in testing, which is why the version starts with 0. Expect changes, and keep a backup of your progress (see [Backups and new phones](#backups-and-new-phones)).
+It runs in your phone's web browser, with no account and no app store.
 
 ![LIFE VI on a phone: the main screen with bars, wanted stars and the mission wheel, the alerts page, and the mission complete screen](.github/showcase.jpg)
-
-## Contents
-
-- [Get it on your phone](#get-it-on-your-phone)
-- [How to play](#how-to-play)
-- [Your privacy](#your-privacy)
-- [Backups and new phones](#backups-and-new-phones)
-- [Questions](#questions)
-- [For developers](#for-developers)
-- [License](#license)
 
 ## Get it on your phone
 
@@ -97,7 +82,6 @@ The bars only drain while you're awake, and they keep going while the app is clo
 - Everything you log stays on your phone, in your browser's own storage.
 - There's no account, no ads, no analytics and no tracking. The app loads nothing from other websites.
 - The app is hosted on GitHub Pages. Like every website host, GitHub keeps standard visit logs, such as your IP address. Your LIFE VI data is never sent to GitHub or anyone else.
-- With no account, nobody can recover your data for you. Keep a backup.
 
 ## Backups and new phones
 
@@ -109,9 +93,6 @@ Restoring replaces everything on that phone with the backup.
 
 ## Questions
 
-**Does it cost anything?**
-No. LIFE VI is free and open source.
-
 **Is this made by Rockstar Games?**
 No. It's a fan project, and it isn't affiliated with or endorsed by Rockstar Games or Take-Two Interactive.
 
@@ -119,16 +100,16 @@ No. It's a fan project, and it isn't affiliated with or endorsed by Rockstar Gam
 Websites can't read Apple Health or Google's Health Connect. Only a store app can, so for now you tap to log.
 
 **Will it send me notifications?**
-Not yet. Alerts show up inside the app. A website can only notify you while it's closed if a server sends the message, and LIFE VI has no server, which is also why your data never leaves your phone.
+Not yet. Alerts show up inside the app. A website can only notify you while it's closed if a server sends the message, and LIFE VI has no server.
 
 **Does it work without internet?**
 Yes, after you've opened it once.
 
 **I lost my progress. Can I get it back?**
-Only from a backup. Clearing your browser's history or website data deletes LIFE VI's data too.
+Only from a backup. There's no account, so nobody can recover it for you, and clearing your browser's history or website data deletes it.
 
 **Something's broken, or I have an idea.**
-[Open an issue](https://github.com/xThrasherrr/life-vi/issues) on GitHub and describe what happened or what you'd like.
+[Open an issue](https://github.com/xThrasherrr/life-vi/issues) on GitHub.
 
 ## For developers
 
