@@ -23,9 +23,10 @@ jobs:
           echo "url=$url" >> "$GITHUB_ENV"
           html=$(curl -sSf --retry 3 --retry-delay 20 "$url")
           echo "$html" | grep -q '<title>LIFE VI</title>'
-          assets=$(echo "$html" | grep -oE '/assets/[^"]+\.(js|css)' | sort -u)
+          # Every same-site script and stylesheet the page links, whatever folder the build puts them in
+          assets=$(echo "$html" | grep -oE '(src|href)="/?[^"#:]+\.(js|css)"' | sed -E 's/^(src|href)="\/?//; s/"$//' | sort -u)
           [ -n "$assets" ] || { echo "::error::No script or stylesheet found in the live page."; exit 1; }
-          for a in $assets; do curl -sSf -o /dev/null "${url%/}$a"; done
+          for a in $assets; do curl -sSf -o /dev/null "$url$a"; done
           curl -sSf -o /dev/null "${url}sw.js"
       - name: Missing pages return 404
         run: |
