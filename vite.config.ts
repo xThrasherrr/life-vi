@@ -28,12 +28,14 @@ function securityPolicy(): Plugin {
 
 // Fills the worker's file list from what the build wrote, so new or renamed files are cached offline without editing a list
 function serviceWorker(): Plugin {
-  const skip = ['sw.js', '404.html', 'icons/og.jpg', 'icons/logo.svg']; // link-preview and README images aren't needed offline
+  // The page never loads these: link-preview and README images, and install icons the phone fetches by itself
+  const skip = ['sw.js', '404.html', 'icons/og.jpg', 'icons/logo.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
   return {
     name: 'life-vi:service-worker',
     apply: 'build',
     closeBundle() {
       const files = (readdirSync(OUT, { recursive: true }) as string[])
+        .map((f) => f.replaceAll('\\', '/')) // Windows lists paths with backslashes
         .filter((f) => statSync(join(OUT, f)).isFile() && !skip.includes(f))
         .sort();
       const template = readFileSync('src/service-worker.js', 'utf8');
