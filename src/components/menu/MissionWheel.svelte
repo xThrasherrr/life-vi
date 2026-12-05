@@ -32,4 +32,8 @@
     pointer-events: none;
   }
   .wheel::after { content: ""; position: absolute; left: 50%; top: 50%; width: 252px; height: 240px; transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.08); pointer-events: none; }
+  /* The ring is 330px wide; shrink it on screens that leave less room than that */
+  @media (max-width: 353px) {
+    .wheel { scale: 0.88; }
+  }
 </style>
