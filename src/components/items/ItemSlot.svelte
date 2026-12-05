@@ -74,21 +74,16 @@
     position: absolute; bottom: calc(100% + 4px); left: 50%; z-index: 3; pointer-events: none; white-space: nowrap;
     font-family: var(--font-hud); font-weight: 800; font-size: 15px; letter-spacing: 0.03em; text-transform: uppercase;
     color: var(--c); text-shadow: var(--shadow-text);
+    translate: -50% 0; /* centring; the animation moves `transform`, which stacks on top of it */
     animation: pickup 1.2s ease-out forwards;
   }
   .pickup.full { color: var(--muted); }
-  .item:first-child .pickup { left: 0; animation-name: pickup-left; } /* keep the leftmost one on screen */
+  .item:first-child .pickup { left: 0; translate: none; } /* keep the leftmost one on screen */
   @keyframes pickup {
-    0% { opacity: 0; transform: translate(-50%, 8px); }
-    15% { opacity: 1; transform: translate(-50%, 0); }
-    70% { opacity: 1; transform: translate(-50%, -14px); }
-    100% { opacity: 0; transform: translate(-50%, -24px); }
-  }
-  @keyframes pickup-left {
-    0% { opacity: 0; transform: translate(0, 8px); }
-    15% { opacity: 1; transform: translate(0, 0); }
-    70% { opacity: 1; transform: translate(0, -14px); }
-    100% { opacity: 0; transform: translate(0, -24px); }
+    0% { opacity: 0; transform: translateY(8px); }
+    15% { opacity: 1; transform: none; }
+    70% { opacity: 1; transform: translateY(-14px); }
+    100% { opacity: 0; transform: translateY(-24px); }
   }
 
   @media (max-width: 360px) {
@@ -96,7 +91,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .slot:global(.ring) > :global(.i) { animation: none; }
-    .pickup, .item:first-child .pickup { animation-name: pickup-fade; }
+    .pickup { animation-name: pickup-fade; }
     @keyframes pickup-fade { 0% { opacity: 0; } 15% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
   }
 </style>
