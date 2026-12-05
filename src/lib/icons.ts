@@ -1,4 +1,8 @@
-// Names of the icons in the sprite (components/shared/IconSprite.svelte). Add the symbol there first, then its name here.
+// Names of the icons in the sprite (components/shared/IconSprite.svelte), and the icon for each vital. Add a symbol there first, then its name here.
+import type { Stat } from './logic';
+
+export const STAT_ICON: Record<Stat, IconName> = { health: 'heart', energy: 'zap', focus: 'eye' };
+
 export type IconName =
   | 'award'
   | 'bell'

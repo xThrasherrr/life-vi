@@ -8,6 +8,7 @@ export const MAX_MISSIONS = 8;
 export const MAX_ALERTS = 40;
 export const MAX_TITLE = 40;
 export const FOCUS_MS = 25 * 60e3;
+export const REWARD = { focus: 20, respect: 50, discipline: 30 }; // a full focus session; a finished mission's Respect and Discipline XP
 export const GAP_ASK_MS = 4 * HOUR; // away this long and we ask whether it was sleep
 export const MAX_SLEEP_HOURS = 12;
 export const ICONS = {
@@ -62,8 +63,9 @@ export interface LogResult { stat: Stat; gained: number; started?: boolean; stop
 export interface MissionInput { title: string; icon: string; due: number | null; daily: boolean }
 
 const STATS: Stat[] = ['health', 'energy', 'focus'];
-const SKILLS: SkillName[] = ['stamina', 'sleep', 'discipline'];
-const SKILL_NAMES: Record<SkillName, string> = { stamina: 'Stamina', sleep: 'Sleep', discipline: 'Discipline' };
+export const STAT_NAMES: Record<Stat, string> = { health: 'Health', energy: 'Energy', focus: 'Focus' };
+export const SKILLS: SkillName[] = ['stamina', 'sleep', 'discipline'];
+export const SKILL_NAMES: Record<SkillName, string> = { stamina: 'Stamina', sleep: 'Sleep', discipline: 'Discipline' };
 const LOW: Record<Stat, [string, string]> = {
   health: ['Your Body', 'Health is low. Eat something real and drink some water.'],
   energy: ['Your Legs', 'Energy is low. A walk or a nap would fix this.'],
@@ -81,6 +83,10 @@ export function startOfDay(ms: number): number {
   d.setHours(0, 0, 0, 0);
   return d.getTime();
 }
+const yesterdayKey = (ms: number) => dayKey(startOfDay(ms) - 1);
+// A moment early tomorrow; the extra hour keeps it on tomorrow when the clocks change
+export const tomorrow = (ms: number) => startOfDay(ms) + DAY + HOUR;
+export const isLate = (m: Mission, now: number) => m.status === 'open' && m.due !== null && now > m.due;
 
 export function freshState(now: number): GameState {
   return {
@@ -142,15 +148,15 @@ export function tick(s: GameState, now: number): void {
     drain(s, s.last, now);
     if (s.focusUntil !== null && now >= s.focusUntil) {
       s.focusUntil = null;
-      bump(s, 'focus', 20);
+      bump(s, 'focus', REWARD.focus);
       gainXp(s, 'discipline', 15, now);
-      notify(s, 'Your Brain', 'Focus session done. +20 Focus.', now);
+      notify(s, 'Your Brain', `Focus session done. +${REWARD.focus} Focus.`, now);
     }
   }
   s.last = now;
   rollover(s, now);
   for (const m of s.missions) {
-    if (m.status === 'open' && m.due !== null && now > m.due && !m.lateNotified) {
+    if (isLate(m, now) && !m.lateNotified) {
       m.lateNotified = true;
       notify(s, 'Dispatch', `Wanted level up. Suspect missed a deadline: ${m.title}.`, now);
     }
@@ -192,7 +198,7 @@ export function rollover(s: GameState, now: number): void {
 
 export function wantedReasons(s: GameState, now: number): WantedReason[] {
   const reasons: WantedReason[] = s.missions
-    .filter((m) => m.status === 'open' && m.due !== null && now > m.due)
+    .filter((m) => isLate(m, now))
     .map((m) => ({ key: `m${m.id}`, missionId: m.id, icon: m.icon, text: `Suspect missed a deadline: ${m.title} (${lateText(now - (m.due as number))}).` }));
   const hour = new Date(now).getHours();
   if (s.sleepStart === null && hour < 5) reasons.push({ key: 'night', missionId: null, icon: 'moon', text: 'Suspect is still awake past midnight.' });
@@ -200,8 +206,7 @@ export function wantedReasons(s: GameState, now: number): WantedReason[] {
 }
 
 export function streakCount(s: GameState, now: number): number {
-  const today = dayKey(now), yesterday = dayKey(startOfDay(now) - 1);
-  return s.streak.day === today || s.streak.day === yesterday ? s.streak.count : 0;
+  return s.streak.day === dayKey(now) || s.streak.day === yesterdayKey(now) ? s.streak.count : 0;
 }
 
 // Returns what the tap did, so the screen can show it: points gained (0 when the bar was already full), or a started focus session
@@ -219,12 +224,12 @@ export function logItem(s: GameState, kind: string, now: number): LogResult | nu
   return { stat: item.stat, gained: Math.round(s.stats[item.stat] - before), started: false };
 }
 
-// Stopping early pays the share of the +20 earned so far; the Discipline bonus stays for full sessions
+// Stopping early pays the share of the focus reward earned so far; the Discipline bonus stays for full sessions
 export function stopFocus(s: GameState, now: number): LogResult | null {
   if (s.focusUntil === null) return null;
   const elapsed = Math.min(Math.max(now - (s.focusUntil - FOCUS_MS), 0), FOCUS_MS);
   const before = s.stats.focus;
-  bump(s, 'focus', 20 * (elapsed / FOCUS_MS));
+  bump(s, 'focus', REWARD.focus * (elapsed / FOCUS_MS));
   s.focusUntil = null;
   return { stat: 'focus', gained: Math.round(s.stats.focus - before), stopped: true };
 }
@@ -280,12 +285,12 @@ export function cleanMissionInput(input: Partial<MissionInput>, now: number): Pi
 // A daily mission starts at its time today, or tomorrow if that time has already passed
 function nextDaily(due: number, now: number): number {
   const today = sameTimeOn(startOfDay(now), due);
-  return today > now ? today : sameTimeOn(startOfDay(now) + DAY + HOUR, due);
+  return today > now ? today : sameTimeOn(tomorrow(now), due);
 }
 export function addMission(s: GameState, input: Partial<MissionInput>, now: number): Mission {
   if (s.missions.length >= MAX_MISSIONS) throw new Error(`You can have ${MAX_MISSIONS} missions at a time.`);
   const c = cleanMissionInput(input, now);
-  const m: Mission = { id: s.nextId++, title: c.title, icon: c.icon, due: c.due, daily: c.daily, status: 'open', doneAt: null, lateNotified: c.due !== null && now > c.due };
+  const m: Mission = { id: s.nextId++, ...c, status: 'open', doneAt: null, lateNotified: c.due !== null && now > c.due };
   s.missions.push(m);
   return m;
 }
@@ -303,14 +308,14 @@ export function deleteMission(s: GameState, id: number): void { s.missions = s.m
 export function completeMission(s: GameState, id: number, now: number): { mission: Mission; wasLate: boolean } | null {
   const m = s.missions.find((x) => x.id === id);
   if (!m || m.status === 'done') return null;
-  const wasLate = m.due !== null && now > m.due;
+  const wasLate = isLate(m, now);
   m.status = 'done';
   m.doneAt = now;
-  s.respect += 50;
-  gainXp(s, 'discipline', 30, now);
-  const today = dayKey(now), yesterday = dayKey(startOfDay(now) - 1);
+  s.respect += REWARD.respect;
+  gainXp(s, 'discipline', REWARD.discipline, now);
+  const today = dayKey(now);
   if (s.streak.day !== today) {
-    s.streak.count = s.streak.day === yesterday ? s.streak.count + 1 : 1;
+    s.streak.count = s.streak.day === yesterdayKey(now) ? s.streak.count + 1 : 1;
     s.streak.day = today;
   }
   return { mission: m, wasLate };

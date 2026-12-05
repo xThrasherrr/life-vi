@@ -1,5 +1,5 @@
 // Turns times and missions into the short text the HUD shows: clock, deadlines, wheel tags and categories.
-import { DAY, HOUR, ICONS, dayKey, lateText, shortLate, startOfDay, type Mission } from './logic';
+import { ICONS, dayKey, lateText, shortLate, tomorrow, type Mission } from './logic';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -19,14 +19,12 @@ export function fromLocalInput(v: string): number | null {
   return v ? new Date(v).getTime() : null;
 }
 
-export const isLate = (m: Mission, now: number) => m.status === 'open' && m.due !== null && now > m.due;
-
 export function statusText(m: Mission, now: number): string {
   if (m.status === 'done') return m.daily ? 'Done today' : 'Done';
   if (m.due === null) return 'Anytime';
   if (now > m.due) return lateText(now - m.due);
   if (dayKey(m.due) === dayKey(now)) return `Due ${fmtTime(m.due)}`;
-  if (dayKey(m.due) === dayKey(startOfDay(now) + DAY + HOUR)) return `Due tomorrow ${fmtTime(m.due)}`;
+  if (dayKey(m.due) === dayKey(tomorrow(now))) return `Due tomorrow ${fmtTime(m.due)}`;
   return `Due ${new Date(m.due).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}`;
 }
 

@@ -1,8 +1,8 @@
 <!-- One slot in the mission wheel: a mission to select, the dashed Add tile, or an empty placeholder. -->
 <script lang="ts">
-  import { isLate, statusText, tagText } from '../../lib/format';
+  import { statusText, tagText } from '../../lib/format';
   import { game } from '../../lib/game.svelte';
-  import type { Mission } from '../../lib/logic';
+  import { isLate, type Mission } from '../../lib/logic';
   import { ui } from '../../lib/ui.svelte';
   import Icon from '../shared/Icon.svelte';
 

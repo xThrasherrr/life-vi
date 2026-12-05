@@ -1,5 +1,6 @@
 <!-- The full-screen "Mission complete" card with its rewards. Closes on any tap, on Escape, or by itself after 5 seconds. -->
 <script lang="ts">
+  import { REWARD } from '../../lib/logic';
   import { ui, type Completed } from '../../lib/ui.svelte';
   import Icon from '../shared/Icon.svelte';
   import Overlay from '../shared/Overlay.svelte';
@@ -20,8 +21,8 @@
     <div class="complete-name">{completed.title}</div>
     <div class="complete-rule"></div>
     <ul class="rewards">
-      <li class="c-respect"><Icon name="award" />+50 Respect</li>
-      <li class="c-white"><Icon name="trending-up" />+30 Discipline</li>
+      <li class="c-respect"><Icon name="award" />+{REWARD.respect} Respect</li>
+      <li class="c-white"><Icon name="trending-up" />+{REWARD.discipline} Discipline</li>
       {#if completed.wasLate}<li class="c-wanted"><Icon name="star" solid />Wanted level down</li>{/if}
     </ul>
     <button class="c-btn" onclick={close}>Continue</button>

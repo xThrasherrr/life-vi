@@ -1,7 +1,8 @@
 <!-- The middle of the wheel: the selected mission's name, category and status, with Complete and Edit; or a prompt to add one. -->
 <script lang="ts">
-  import { categoryText, isLate, statusText } from '../../lib/format';
+  import { categoryText, statusText } from '../../lib/format';
   import { game } from '../../lib/game.svelte';
+  import { REWARD, isLate } from '../../lib/logic';
   import { ui } from '../../lib/ui.svelte';
   import Icon from '../shared/Icon.svelte';
 
@@ -12,7 +13,7 @@
     const r = game.complete(m.id);
     if (!r) return;
     ui.completed = { title: r.mission.title, wasLate: r.wasLate };
-    ui.say(`Mission complete: ${r.mission.title}. Plus 50 Respect.`);
+    ui.say(`Mission complete: ${r.mission.title}. Plus ${REWARD.respect} Respect.`);
     ui.selectedId = game.s.missions.find((x) => x.status === 'open')?.id ?? r.mission.id;
   }
 </script>

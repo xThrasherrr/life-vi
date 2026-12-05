@@ -9,9 +9,9 @@
 
 <header class="hud">
   <div class="vitals">
-    <Vital stat="health" label="Health" icon="heart" solid notch />
-    <Vital stat="energy" label="Energy" icon="zap" solid />
-    <Vital stat="focus" label="Focus" icon="eye" />
+    <Vital stat="health" solid notch />
+    <Vital stat="energy" solid />
+    <Vital stat="focus" />
     <Clock />
   </div>
   <div class="status">

@@ -2,30 +2,29 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { game } from '../../lib/game.svelte';
-  import type { IconName } from '../../lib/icons';
-  import { ITEMS, type ItemKind, type LogKind, type LogResult, type Stat } from '../../lib/logic';
+  import { STAT_ICON, type IconName } from '../../lib/icons';
+  import { FOCUS_MS, ITEMS, STAT_NAMES, type ItemKind, type LogKind, type LogResult } from '../../lib/logic';
   import { ui } from '../../lib/ui.svelte';
   import Icon from '../shared/Icon.svelte';
   import ItemSlot, { type Pickup } from './ItemSlot.svelte';
 
-  const LOGS: { kind: ItemKind; name: string; icon: IconName; label: string }[] = [
-    { kind: 'meal', name: 'Meal', icon: 'utensils', label: 'Ate a meal, plus 15 Health' },
-    { kind: 'water', name: 'Water', icon: 'glass-water', label: 'Drank water, plus 5 Health' },
-    { kind: 'walk', name: 'Walk', icon: 'footprints', label: 'Went for a walk, plus 10 Energy' },
+  const LOGS: { kind: ItemKind; name: string; icon: IconName; did: string }[] = [
+    { kind: 'meal', name: 'Meal', icon: 'utensils', did: 'Ate a meal' },
+    { kind: 'water', name: 'Water', icon: 'glass-water', did: 'Drank water' },
+    { kind: 'walk', name: 'Walk', icon: 'footprints', did: 'Went for a walk' },
   ];
-  const STAT_ICON: Record<Stat, IconName> = { health: 'heart', energy: 'zap', focus: 'eye' };
-  const STAT_NAME: Record<Stat, string> = { health: 'Health', energy: 'Energy', focus: 'Focus' };
+  const FOCUS_MINS = FOCUS_MS / 60e3;
 
   let pickups = $state<Partial<Record<LogKind, Pickup>>>({});
   let nextPickup = 1;
 
   const focusUntil = $derived(game.s.focusUntil);
-  const focusMins = $derived(focusUntil === null ? 25 : Math.max(1, Math.ceil((focusUntil - game.now) / 60e3)));
+  const focusMins = $derived(focusUntil === null ? FOCUS_MINS : Math.max(1, Math.ceil((focusUntil - game.now) / 60e3)));
 
   function pickupText(r: LogResult, worked: boolean): string {
     if (r.started) return 'Focus started';
     if (r.stopped) return r.gained > 0 ? `Stopped, +${r.gained} Focus` : 'Focus stopped';
-    return worked ? `+${r.gained} ${STAT_NAME[r.stat]}` : `${STAT_NAME[r.stat]} is full`;
+    return worked ? `+${r.gained} ${STAT_NAMES[r.stat]}` : `${STAT_NAMES[r.stat]} is full`;
   }
 
   // Game-style feedback for a tap: text rises above the slot and the bar it filled flashes
@@ -53,20 +52,20 @@
 <nav class="items" aria-label="Log it">
   {#each LOGS as item (item.kind)}
     {@const { stat, amount } = ITEMS[item.kind]}
-    <ItemSlot name={item.name} label={item.label} icon={item.icon} tone={stat} pickup={pickups[item.kind]} onclick={() => log(item.kind)}>
+    <ItemSlot name={item.name} label="{item.did}, plus {amount} {STAT_NAMES[stat]}" icon={item.icon} tone={stat} pickup={pickups[item.kind]} onclick={() => log(item.kind)}>
       +{amount}<Icon name={STAT_ICON[stat]} solid />
     </ItemSlot>
   {/each}
   <ItemSlot
     name={focusUntil === null ? 'Focus' : 'Focusing'}
-    label={focusUntil === null ? 'Start a 25 minute focus session' : 'Stop the focus session'}
+    label={focusUntil === null ? `Start a ${FOCUS_MINS} minute focus session` : 'Stop the focus session'}
     icon="timer"
     tone="focus"
     running={focusUntil !== null}
     pickup={pickups.focus}
     onclick={() => log('focus')}
   >
-    {focusMins}m<Icon name="eye" />
+    {focusMins}m<Icon name={STAT_ICON.focus} />
   </ItemSlot>
   <ItemSlot name="Sleep" label="Go to sleep" icon="moon" tone="sleep" onclick={() => game.sleep()}>Rest</ItemSlot>
   <ItemSlot

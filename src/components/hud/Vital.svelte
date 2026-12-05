@@ -1,8 +1,8 @@
 <!-- One vital in the HUD (Health, Energy or Focus): icon and bar. It blinks below 25 and flashes when a logged item fills it. -->
 <script lang="ts">
   import { game } from '../../lib/game.svelte';
-  import type { IconName } from '../../lib/icons';
-  import type { Stat } from '../../lib/logic';
+  import { STAT_ICON } from '../../lib/icons';
+  import { STAT_NAMES, type Stat } from '../../lib/logic';
   import { onRise } from '../../lib/replay';
   import { ui } from '../../lib/ui.svelte';
   import Bar from '../shared/Bar.svelte';
@@ -10,20 +10,18 @@
 
   interface Props {
     stat: Stat;
-    label: string;
-    icon: IconName;
     solid?: boolean;
     notch?: boolean;
   }
 
-  let { stat, label, icon, solid = false, notch = false }: Props = $props();
+  let { stat, solid = false, notch = false }: Props = $props();
   const value = $derived(game.s.stats[stat]);
   const gain = onRise('gain');
 </script>
 
 <div class="vital c-{stat}" class:low={value < 25} {@attach gain(ui.pulse[stat])}>
-  <span class="vital-icon"><Icon name={icon} {solid} /></span>
-  <Bar {value} {label} {notch} />
+  <span class="vital-icon"><Icon name={STAT_ICON[stat]} {solid} /></span>
+  <Bar {value} label={STAT_NAMES[stat]} {notch} />
 </div>
 
 <style>
