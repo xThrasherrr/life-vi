@@ -2,7 +2,7 @@
   "id": "./",
   "name": "LIFE VI",
   "short_name": "LIFE VI",
-  "description": "Run your real life like an open-world game HUD: health, energy and focus bars, a wanted level for late missions, and skills that level up.",
+  "description": "A free habit tracker with a GTA VI-inspired HUD: health, energy and focus bars, a wanted level for late missions, and skills that level up.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

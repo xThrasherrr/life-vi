@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/icons/logo.svg" alt="LIFE VI" width="520">
 
-  <p><strong>A free habit tracker styled like an open-world game HUD.</strong></p>
+  <p><strong>A free habit tracker with a GTA VI-inspired HUD.</strong></p>
 
   <p>
     <a href="https://life-vi.xthrasherrr.dev/"><img src="https://img.shields.io/badge/Open_the_app-life--vi.xthrasherrr.dev-ff4fa3?style=for-the-badge" alt="Open the app"></a>
