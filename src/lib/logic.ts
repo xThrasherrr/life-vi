@@ -293,7 +293,9 @@ export function editMission(s: GameState, id: number, input: Partial<MissionInpu
   const m = s.missions.find((x) => x.id === id);
   if (!m) throw new Error('That mission no longer exists.');
   const c = cleanMissionInput(input, now);
-  Object.assign(m, { title: c.title, icon: c.icon, due: c.due, daily: c.daily, lateNotified: c.due !== null && now > c.due });
+  // A daily keeps today's deadline when its time is unchanged, so editing a late one can't push it to tomorrow
+  if (m.daily && c.daily && m.due !== null && sameTimeOn(m.due, Number(input.due)) === m.due) c.due = m.due;
+  Object.assign(m, { ...c, lateNotified: c.due !== null && now > c.due });
   return m;
 }
 export function deleteMission(s: GameState, id: number): void { s.missions = s.missions.filter((m) => m.id !== id); }

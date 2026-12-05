@@ -144,6 +144,16 @@ test('every wanted reason is listed, even past the six stars', () => {
   assert.equal(L.wantedReasons(s, lateNight).length, 8);
 });
 
+test('editing a late daily without changing its time keeps it late', () => {
+  const s = fresh();
+  const gym = L.addMission(s, mission({ title: 'Gym', due: new Date(2026, 10, 24, 9, 30).getTime(), daily: true }), T0);
+  const late = T0 + hrs(1);
+  L.editMission(s, gym.id, mission({ title: 'Gym!', due: gym.due, daily: true }), late);
+  assert.equal(L.wantedReasons(s, late).length, 1);
+  L.editMission(s, gym.id, mission({ title: 'Gym!', due: new Date(2026, 10, 24, 18, 0).getTime(), daily: true }), late);
+  assert.equal(gym.due, new Date(2026, 10, 24, 18, 0).getTime()); // a new time still moves it
+});
+
 test('a daily mission whose time already passed today starts tomorrow', () => {
   const s = fresh();
   const m = L.addMission(s, mission({ due: new Date(2026, 10, 24, 7, 0).getTime(), daily: true }), T0);
