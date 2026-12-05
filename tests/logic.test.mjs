@@ -137,6 +137,13 @@ test('a new day reopens dailies, reports misses and clears finished one-offs', (
   assert.ok(s.alerts.some((a) => a.msg === 'You missed Read yesterday.'));
 });
 
+test('every wanted reason is listed, even past the six stars', () => {
+  const s = fresh();
+  for (let i = 0; i < 7; i++) L.addMission(s, mission({ due: T0 + hrs(1) }), T0);
+  const lateNight = new Date(2026, 10, 25, 1, 30).getTime();
+  assert.equal(L.wantedReasons(s, lateNight).length, 8);
+});
+
 test('a daily mission whose time already passed today starts tomorrow', () => {
   const s = fresh();
   const m = L.addMission(s, mission({ due: new Date(2026, 10, 24, 7, 0).getTime(), daily: true }), T0);

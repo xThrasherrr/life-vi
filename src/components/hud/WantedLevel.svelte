@@ -7,7 +7,7 @@
   import Badge from '../shared/Badge.svelte';
   import Icon from '../shared/Icon.svelte';
 
-  const stars = $derived(game.reasons.length);
+  const stars = $derived(Math.min(game.reasons.length, MAX_STARS));
   const siren = onRise('flash');
 </script>
 
@@ -18,7 +18,7 @@
     {/each}
   </span>
   <span class="badges">
-    {#each game.reasons as reason (reason.key)}<Badge icon={reason.icon} />{/each}
+    {#each game.reasons.slice(0, MAX_STARS) as reason (reason.key)}<Badge icon={reason.icon} />{/each}
   </span>
 </button>
 

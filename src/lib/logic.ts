@@ -196,7 +196,7 @@ export function wantedReasons(s: GameState, now: number): WantedReason[] {
     .map((m) => ({ key: `m${m.id}`, missionId: m.id, icon: m.icon, text: `Suspect missed a deadline: ${m.title} (${lateText(now - (m.due as number))}).` }));
   const hour = new Date(now).getHours();
   if (s.sleepStart === null && hour < 5) reasons.push({ key: 'night', missionId: null, icon: 'moon', text: 'Suspect is still awake past midnight.' });
-  return reasons.slice(0, MAX_STARS);
+  return reasons;
 }
 
 export function streakCount(s: GameState, now: number): number {
