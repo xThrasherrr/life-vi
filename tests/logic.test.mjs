@@ -196,6 +196,8 @@ test('saved data round-trips and tampered data is rejected', () => {
   assert.throws(bad((c) => { c.missions[0].icon = '<img src=x onerror=alert(1)>'; }));
   assert.throws(bad((c) => { c.missions.push(...Array(9).fill(c.missions[0])); }));
   assert.throws(bad((c) => { c.alerts = 'nope'; }));
+  assert.throws(bad((c) => { c.alerts.push({ ...c.alerts[0] }); })); // repeated id
+  assert.throws(bad((c) => { c.alerts[0].id = c.nextId; }));
   assert.throws(() => L.validateState(null));
 
   const extra = JSON.parse(JSON.stringify(s));

@@ -379,8 +379,10 @@ export function validateState(raw: unknown): GameState {
     return { id: m.id, title: m.title, icon: m.icon, due: m.due, daily: m.daily, status: m.status, doneAt: m.doneAt, lateNotified: m.lateNotified === true };
   });
   if (!Array.isArray(raw.alerts) || raw.alerts.length > MAX_ALERTS) fail('alerts');
+  // Missions and alerts draw ids from the same nextId counter, so one set catches repeats across both
   out.alerts = raw.alerts.map((a: unknown, i: number): Alert => {
-    if (!isObj(a) || !int(a.id, 1, 1e12) || !str(a.from, 40) || !str(a.msg, 300) || !time(a.at)) return fail(`alerts[${i}]`);
+    if (!isObj(a) || !int(a.id, 1, 1e12) || ids.has(a.id) || a.id >= raw.nextId || !str(a.from, 40) || !str(a.msg, 300) || !time(a.at)) return fail(`alerts[${i}]`);
+    ids.add(a.id);
     return { id: a.id, from: a.from, msg: a.msg, at: a.at, read: a.read === true };
   });
   if (!(raw.focusUntil === null || time(raw.focusUntil))) fail('focusUntil');
