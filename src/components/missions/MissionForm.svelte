@@ -80,7 +80,7 @@
   .due-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .check { display: flex; gap: 10px; align-items: center; cursor: pointer; }
   .check input { width: 20px; height: 20px; accent-color: var(--white); margin: 0; }
-  .form .form-error { color: var(--late); font-weight: 600; } /* .form raises it above the Sheet's grey paragraph rule */
+  .form .form-error { color: var(--late); font-family: var(--font-hud); font-weight: 700; font-size: 16px; } /* .form raises it above the Sheet's grey paragraph rule */
   .form-actions { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .form-actions .c-btn { margin-left: auto; }
 </style>
