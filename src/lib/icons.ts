@@ -10,7 +10,6 @@ export type IconName =
   | 'briefcase'
   | 'calendar-check'
   | 'car'
-  | 'check'
   | 'chef-hat'
   | 'code'
   | 'download'
