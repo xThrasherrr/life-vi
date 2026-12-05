@@ -37,8 +37,9 @@ class Ui {
     else if (this.sheet) this.closeSheet();
   }
 
+  // The same text twice wouldn't change the region, so it gets a trailing no-break space to be read again
   say(text: string): void {
-    this.spoken = text;
+    this.spoken = text === this.spoken ? `${text} ` : text;
   }
 }
 
