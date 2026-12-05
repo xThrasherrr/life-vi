@@ -1,0 +1,28 @@
+# Weekly dependency update PRs for npm packages and GitHub Actions; CI runs on each one before it's merged.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Wait a week after a release before proposing it, so a hijacked publish is usually pulled first
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        update-types: [minor, patch]
+    ignore:
+      # svelte-check needs TypeScript's JS API, which the native TypeScript 7 doesn't ship yet
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # Types track the oldest Node in package.json engines, not the newest
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
