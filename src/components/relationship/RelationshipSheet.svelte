@@ -15,7 +15,7 @@
   const done = $derived(rel.tasks.filter((t) => t.status === 'done'));
 </script>
 
-<Sheet id="relationship" title={rel.name} closeLabel="Close relationship" onclose={() => ui.closeSheet()}>
+<Sheet id="relationship" title={rel.name} closeLabel="Close relationship" onclose={() => ui.closeSheet()} sunset>
   <section class="status {level === 1 ? 'c-focus' : 'c-love'}" aria-labelledby="love-name">
     <LoveHeart {level} />
     <div class="status-text">
@@ -45,7 +45,7 @@
 </Sheet>
 
 <style>
-  .status { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px; background: var(--row); --bar-h: 6px; --size: 68px; }
+  .status { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; padding: 14px; background: var(--love-card); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); --bar-h: 6px; --size: 68px; }
   .status-text { display: grid; gap: 4px; }
   .love-name { margin: 0; font-family: var(--font-hud); font-weight: 800; font-size: 28px; line-height: 1; text-transform: uppercase; color: var(--white); }
   .meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; margin-top: 4px; }
@@ -57,5 +57,6 @@
   .tasks-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .tasks-head .c-btn { padding: 6px 12px 5px; }
   .task-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-  .empty { margin: 0; font-size: 14px; color: var(--muted); padding: 10px 12px; background: var(--row); }
+  .empty { margin: 0; font-size: 14px; color: var(--muted); padding: 10px 12px; background: var(--love-card); }
+  .tasks-head .label { color: var(--white); text-shadow: var(--shadow-text); }
 </style>

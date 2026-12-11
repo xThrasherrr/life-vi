@@ -32,7 +32,7 @@
   }
 </script>
 
-<Sheet id="task" title={editing ? 'Edit task' : 'New task'} closeLabel="Back to {name}" onclose={() => ui.closeSheet()} focus="#rel-task-title">
+<Sheet id="task" title={editing ? 'Edit task' : 'New task'} closeLabel="Back to {name}" onclose={() => ui.closeSheet()} focus="#rel-task-title" sunset>
   <form class="form" novalidate {onsubmit}>
     <div class="field">
       <label class="label" for="rel-task-title">Task</label>
