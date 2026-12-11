@@ -85,6 +85,30 @@ class Game {
   }
 
   deleteMission(id: number): void { L.deleteMission(this.s, id); this.save(); }
+
+  // Throws with a message for the person when the name is invalid
+  setRelationship(on: boolean, name?: string): void {
+    L.setRelationship(this.s, on, name);
+    this.save();
+  }
+
+  // Throws with a message for the person when the input is invalid
+  saveTask(id: number | null, input: L.TaskInput): L.RelTask {
+    L.tick(this.s, this.#at());
+    const t = id === null ? L.addTask(this.s, input) : L.editTask(this.s, id, input);
+    this.save();
+    return t;
+  }
+
+  completeTask(id: number): L.RelTask | null {
+    const now = this.#at();
+    L.tick(this.s, now);
+    const t = L.completeTask(this.s, id, now);
+    if (t) this.save();
+    return t;
+  }
+
+  deleteTask(id: number): void { L.deleteTask(this.s, id); this.save(); }
   markAllRead(): void { L.markAllRead(this.s); this.save(); }
   backup(): string { return JSON.stringify(this.s, null, 2); }
 
@@ -92,7 +116,7 @@ class Game {
   restore(backup: L.GameState): void {
     const now = this.#at();
     this.s = Object.assign(backup, { last: now, sleepStart: null, focusUntil: null, seenIntro: true });
-    L.rollover(this.s, now);
+    L.rollover(this.s, now, false);
     this.gap = null;
     this.epoch++;
     this.save();

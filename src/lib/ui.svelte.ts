@@ -1,8 +1,8 @@
-// What's on screen: the open tab and sheet, the selected mission, the mission-complete card and text for screen readers. Never saved.
+// What's on screen: the open tab and sheet, the selected mission, the relationship task being edited, the mission-complete card and text for screen readers. Never saved.
 import { game } from './game.svelte';
 import type { Mission, Stat } from './logic';
 
-export type Sheet = 'alerts' | 'form' | 'settings';
+export type Sheet = 'alerts' | 'form' | 'settings' | 'relationship' | 'task';
 export interface Completed { title: string; wasLate: boolean }
 
 class Ui {
@@ -10,6 +10,7 @@ class Ui {
   selectedId = $state<number | null>(null);
   sheet = $state<Sheet | null>(null);
   editingId = $state<number | null>(null); // the mission the form edits; null adds a new one
+  editingTaskId = $state<number | null>(null); // the relationship task the task form edits; null adds one
   completed = $state<Completed | null>(null);
   spoken = $state(''); // read out by the live region in App
   pulse = $state<Record<Stat, number>>({ health: 0, energy: 0, focus: 0 }); // a bump flashes that bar
@@ -25,10 +26,15 @@ class Ui {
     this.sheet = 'form';
   }
 
-  // Closing Alerts counts as reading them
+  openTaskForm(id: number | null): void {
+    this.editingTaskId = id;
+    this.sheet = 'task';
+  }
+
+  // Closing Alerts counts as reading them; the task form goes back to the relationship page it came from
   closeSheet(): void {
     if (this.sheet === 'alerts') game.markAllRead();
-    this.sheet = null;
+    this.sheet = this.sheet === 'task' ? 'relationship' : null;
   }
 
   // Escape closes the top layer a person opened; sleep, burnout and the intro stay until answered

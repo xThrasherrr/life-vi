@@ -27,6 +27,13 @@
   --streak: #6cc070;
   --tab-edge: #a3283a;
   --late: #ff7a86;
+  --love: #ff5fa8;
+  --love-dim: #4a2a3a;
+  --love-hi: #ffd0e4;
+  --love-card: rgba(18, 18, 30, 0.92);
+  --love-card-done: rgba(18, 18, 30, 0.6);
+  --flame: #ff8a3d;
+  --flame-hi: #ffc46b;
   --font-hud: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
   --font-text: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
   --shadow-text: 0 1px 0 #000, 0 0 3px rgba(0, 0, 0, 0.85);
@@ -55,6 +62,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .c-respect { --c: var(--respect); }
 .c-streak { --c: var(--streak); }
 .c-white { --c: var(--white); }
+.c-love { --c: var(--love); --dim: var(--love-dim); }
 
 /* The screen frame, shared with the 404 page */
 .screen {

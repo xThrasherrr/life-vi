@@ -210,3 +210,140 @@ test('saved data round-trips and tampered data is rejected', () => {
   assert.equal(proto.polluted, undefined);
   assert.equal({}.polluted, undefined);
 });
+
+// ---- Relationship ----
+
+const dating = (name = 'Lucia') => { const s = fresh(); L.setRelationship(s, true, name); return s; };
+const task = (over = {}) => ({ title: 'Get Lucia a coffee', note: 'After work, oat milk', ...over });
+
+test('turning the relationship on needs a name and starts at 50', () => {
+  const s = fresh();
+  assert.equal(s.rel.on, false);
+  assert.throws(() => L.setRelationship(s, true, '   '), /name/);
+  assert.throws(() => L.setRelationship(s, true, 'x'.repeat(21)), /20/);
+  L.setRelationship(s, true, '  Lucia  ');
+  assert.equal(s.rel.on, true);
+  assert.equal(s.rel.name, 'Lucia');
+  assert.equal(s.rel.love, 50);
+  assert.equal(L.loveLevel(s.rel.love), 3);
+});
+
+test('turning it off keeps the name, tasks and rating', () => {
+  const s = dating();
+  L.addTask(s, task());
+  s.rel.love = 80;
+  L.setRelationship(s, false);
+  assert.deepEqual([s.rel.on, s.rel.name, s.rel.tasks.length, s.rel.love], [false, 'Lucia', 1, 80]);
+  L.setRelationship(s, true, 'Lucia');
+  assert.equal(s.rel.love, 80);
+});
+
+test('love levels fall on 25, 50 and 75', () => {
+  assert.deepEqual([0, 24, 25, 49, 50, 74, 75, 100].map(L.loveLevel), [1, 1, 2, 2, 3, 3, 4, 4]);
+});
+
+test('finishing a task adds love and respect and counts toward the streak', () => {
+  const s = dating();
+  const t = L.addTask(s, task());
+  assert.equal(L.completeTask(s, t.id, T0), t);
+  assert.equal(s.rel.love, 60);
+  assert.equal(s.respect, 25);
+  assert.equal(L.streakCount(s, T0), 1);
+  assert.equal(t.status, 'done');
+  assert.equal(L.completeTask(s, t.id, T0), null); // only once
+  assert.equal(s.rel.love, 60);
+  s.rel.love = 95;
+  L.completeTask(s, L.addTask(s, task()).id, T0);
+  assert.equal(s.rel.love, 100);
+});
+
+test('task input is checked and open tasks are capped at 12', () => {
+  const s = dating();
+  assert.throws(() => L.addTask(s, task({ title: ' ' })), /name/);
+  assert.throws(() => L.addTask(s, task({ title: 'x'.repeat(41) })), /40/);
+  assert.throws(() => L.addTask(s, task({ note: 'x'.repeat(141) })), /140/);
+  assert.equal(L.addTask(s, task({ note: '  ' })).note, '');
+  for (let i = 1; i < L.MAX_TASKS; i++) L.addTask(s, task());
+  assert.throws(() => L.addTask(s, task()), /12 tasks/);
+  L.completeTask(s, s.rel.tasks[0].id, T0);
+  assert.doesNotThrow(() => L.addTask(s, task())); // a finished one frees a place
+});
+
+test('tasks can be edited and deleted', () => {
+  const s = dating();
+  const t = L.addTask(s, task());
+  L.editTask(s, t.id, task({ title: 'Flowers', note: '' }));
+  assert.deepEqual([t.title, t.note], ['Flowers', '']);
+  assert.throws(() => L.editTask(s, 999, task()), /no longer/);
+  L.deleteTask(s, t.id);
+  assert.equal(s.rel.tasks.length, 0);
+});
+
+test('a day with no task finished drains 5 love; a day with one does not', () => {
+  const s = dating();
+  L.tick(s, T0 + hrs(24)); // Tuesday had no task
+  assert.equal(s.rel.love, 45);
+  L.completeTask(s, L.addTask(s, task()).id, T0 + hrs(24));
+  assert.equal(s.rel.love, 55);
+  L.tick(s, T0 + hrs(48)); // Wednesday had one
+  assert.equal(s.rel.love, 55);
+  L.tick(s, T0 + hrs(24 * 5)); // Thursday, Friday and Saturday had none
+  assert.equal(s.rel.love, 40);
+});
+
+test('finished tasks clear the next day and open ones stay', () => {
+  const s = dating();
+  const done = L.addTask(s, task());
+  const open = L.addTask(s, task());
+  L.completeTask(s, done.id, T0);
+  L.tick(s, T0 + hrs(24));
+  assert.deepEqual(s.rel.tasks.map((t) => t.id), [open.id]);
+});
+
+test('no drain while the relationship is off', () => {
+  const s = dating();
+  L.setRelationship(s, false);
+  L.tick(s, T0 + hrs(24 * 3));
+  assert.equal(s.rel.love, 50);
+});
+
+test('dropping a love level sends one message from the partner', () => {
+  const s = dating();
+  s.rel.love = 52;
+  L.tick(s, T0 + hrs(24));
+  assert.equal(s.rel.love, 47);
+  const msgs = s.alerts.filter((a) => a.from === 'Lucia');
+  assert.equal(msgs.length, 1);
+  L.tick(s, T0 + hrs(48));
+  assert.equal(s.alerts.filter((a) => a.from === 'Lucia').length, 1); // same level, no new message
+});
+
+test('relationship data round-trips, old saves load, and tampering is rejected', () => {
+  const s = dating();
+  L.completeTask(s, L.addTask(s, task()).id, T0);
+  L.addTask(s, task());
+  assert.deepEqual(L.validateState(JSON.parse(JSON.stringify(s))), s);
+
+  const old = JSON.parse(JSON.stringify(fresh()));
+  delete old.rel;
+  assert.deepEqual(L.validateState(old).rel, L.freshState(0).rel);
+
+  const bad = (edit) => { const c = JSON.parse(JSON.stringify(s)); edit(c); return () => L.validateState(c); };
+  assert.throws(bad((c) => { c.rel.love = 101; }));
+  assert.throws(bad((c) => { c.rel.name = 'x'.repeat(21); }));
+  assert.throws(bad((c) => { c.rel.on = true; c.rel.name = ''; }));
+  assert.throws(bad((c) => { c.rel.tasks[0].note = 'x'.repeat(141); }));
+  assert.throws(bad((c) => { c.rel.tasks[1].id = c.rel.tasks[0].id; }));
+  assert.throws(bad((c) => { c.rel.tasks.push(...Array(30).fill(c.rel.tasks[1]).map((t, i) => ({ ...t, id: c.nextId + i }))); }));
+  assert.throws(bad((c) => { c.rel.tasks = {}; }));
+});
+
+test('a rollover without drain (restoring a backup) clears old tasks but keeps love', () => {
+  const s = dating();
+  L.completeTask(s, L.addTask(s, task()).id, T0);
+  const love = s.rel.love;
+  L.rollover(s, T0 + hrs(24 * 10), false);
+  assert.equal(s.rel.love, love);
+  assert.equal(s.rel.tasks.length, 0);
+  assert.equal(s.alerts.filter((a) => a.from === 'Lucia').length, 0);
+});
