@@ -6,6 +6,8 @@
   import Hud from './components/hud/Hud.svelte';
   import ItemBar from './components/items/ItemBar.svelte';
   import Menu from './components/menu/Menu.svelte';
+  import RelationshipSheet from './components/relationship/RelationshipSheet.svelte';
+  import TaskForm from './components/relationship/TaskForm.svelte';
   import MissionForm from './components/missions/MissionForm.svelte';
   import BurntOut from './components/screens/BurntOut.svelte';
   import GapPrompt from './components/screens/GapPrompt.svelte';
@@ -61,6 +63,10 @@
     <MissionForm missionId={ui.editingId} />
   {:else if ui.sheet === 'settings'}
     <SettingsSheet />
+  {:else if ui.sheet === 'relationship'}
+    <RelationshipSheet />
+  {:else if ui.sheet === 'task'}
+    <TaskForm taskId={ui.editingTaskId} />
   {/if}
   {#if ui.completed}<MissionComplete completed={ui.completed} />{/if}
   {#if game.sleeping}<SleepScreen />{/if}

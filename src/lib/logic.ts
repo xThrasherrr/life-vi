@@ -1,4 +1,4 @@
-// Game rules for LIFE VI: stat drain, sleep, items, missions, wanted level, alerts and save-file validation. No DOM here.
+// Game rules for LIFE VI: stat drain, sleep, items, missions, wanted level, the relationship, alerts and save-file validation. No DOM here.
 
 export const HOUR = 3600e3;
 export const DAY = 24 * HOUR;
@@ -9,6 +9,23 @@ export const MAX_ALERTS = 40;
 export const MAX_TITLE = 40;
 export const FOCUS_MS = 25 * 60e3;
 export const REWARD = { focus: 20, respect: 50, discipline: 30 }; // a full focus session; a finished mission's Respect and Discipline XP
+export const MAX_NAME = 20;
+export const MAX_NOTE = 140;
+export const MAX_TASKS = 12; // open relationship tasks at a time
+export const MAX_TASKS_KEPT = 2 * MAX_TASKS; // open plus finished today, so a busy day can't grow the save without limit
+export const LOVE = { start: 50, task: 10, idle: 5, respect: 25 }; // starting rating; per task finished; lost per day with none; Respect per task
+export const LOVE_LEVELS = [
+  { name: 'Running on Fumes', icon: 'heart-crack' },
+  { name: 'Just Getting By', icon: 'heart-crack' },
+  { name: 'Head Over Heels', icon: 'heart' },
+  { name: 'On Fire', icon: 'flame' },
+] as const;
+// What the partner says when the rating drops into a level, keyed by the level it drops to
+const LOVE_DROP: Record<number, string> = {
+  1: "I feel like I'm running on empty here. Do you even notice me?",
+  2: "We've barely seen each other lately. Is everything okay?",
+  3: "Miss you. Let's do something together soon.",
+};
 export const GAP_ASK_MS = 4 * HOUR; // away this long and we ask whether it was sleep
 export const MAX_SLEEP_HOURS = 12;
 export const ICONS = {
@@ -38,6 +55,15 @@ export interface Mission {
   doneAt: number | null;
   lateNotified: boolean;
 }
+export interface RelTask { id: number; title: string; note: string; status: 'open' | 'done'; doneAt: number | null }
+export interface Relationship {
+  on: boolean;
+  name: string;
+  love: number; // 0-100
+  doneDay: string | null; // the last day a task was finished, so that day doesn't drain
+  tasks: RelTask[];
+}
+export interface TaskInput { title: string; note: string }
 export interface Alert { id: number; from: string; msg: string; at: number; read: boolean }
 export interface Skill { lv: number; xp: number }
 export interface GameState {
@@ -56,6 +82,7 @@ export interface GameState {
   burnt: boolean;
   warned: Record<Stat, boolean>;
   seenIntro: boolean;
+  rel: Relationship;
 }
 export interface Gap { from: number; to: number }
 export interface WantedReason { key: string; missionId: number | null; icon: MissionIcon | 'moon'; text: string }
@@ -105,6 +132,7 @@ export function freshState(now: number): GameState {
     burnt: false,
     warned: { health: false, energy: false, focus: false },
     seenIntro: false,
+    rel: { on: false, name: '', love: LOVE.start, doneDay: null, tasks: [] },
   };
 }
 
@@ -178,7 +206,8 @@ function sameTimeOn(dayStart: number, ms: number): number {
 }
 
 // New day: reopen daily missions, clear finished one-offs, report missed dailies.
-export function rollover(s: GameState, now: number): void {
+// drainLove is off when a backup is restored, which resumes without counting the days since it was saved.
+export function rollover(s: GameState, now: number, drainLove = true): void {
   const today = dayKey(now);
   if (s.day === today) return;
   const start = startOfDay(now);
@@ -193,7 +222,24 @@ export function rollover(s: GameState, now: number): void {
     m.doneAt = null;
     m.lateNotified = false;
   }
+  relRollover(s, now, drainLove);
   s.day = today;
+}
+
+// Called by rollover before s.day moves on: clear tasks finished before today, and lose love for each day without one
+function relRollover(s: GameState, now: number, drainLove: boolean): void {
+  const r = s.rel;
+  const start = startOfDay(now);
+  r.tasks = r.tasks.filter((t) => t.status === 'open' || (t.doneAt ?? 0) >= start);
+  if (!r.on || !drainLove) return;
+  const [y, mo, d] = s.day.split('-').map(Number);
+  const days = Math.round((start - new Date(y, mo - 1, d).getTime()) / DAY); // rounded: a clock change makes a day 23 or 25 hours
+  const idle = Math.max(0, days - (r.doneDay === s.day ? 1 : 0));
+  if (!idle) return;
+  const before = loveLevel(r.love);
+  r.love = clamp(r.love - LOVE.idle * idle);
+  const after = loveLevel(r.love);
+  if (after < before) notify(s, r.name, LOVE_DROP[after], now);
 }
 
 export function wantedReasons(s: GameState, now: number): WantedReason[] {
@@ -313,12 +359,67 @@ export function completeMission(s: GameState, id: number, now: number): { missio
   m.doneAt = now;
   s.respect += REWARD.respect;
   gainXp(s, 'discipline', REWARD.discipline, now);
-  const today = dayKey(now);
-  if (s.streak.day !== today) {
-    s.streak.count = s.streak.day === yesterdayKey(now) ? s.streak.count + 1 : 1;
-    s.streak.day = today;
-  }
+  countForStreak(s, now);
   return { mission: m, wasLate };
+}
+
+function countForStreak(s: GameState, now: number): void {
+  const today = dayKey(now);
+  if (s.streak.day === today) return;
+  s.streak.count = s.streak.day === yesterdayKey(now) ? s.streak.count + 1 : 1;
+  s.streak.day = today;
+}
+
+// ---- The relationship: a partner's name, a love rating and tasks for them ----
+
+// 1 to 4, from Running on Fumes to On Fire
+export const loveLevel = (love: number): number => Math.min(4, Math.floor(love / 25) + 1);
+
+const oneLine = (v: unknown) => String(v ?? '').trim().replace(/\s+/g, ' ');
+
+// Turning it off keeps the name, tasks and rating for when it's turned back on
+export function setRelationship(s: GameState, on: boolean, name?: string): void {
+  if (on) {
+    const n = oneLine(name);
+    if (!n) throw new Error('Enter their name.');
+    if (n.length > MAX_NAME) throw new Error(`Keep the name to ${MAX_NAME} characters.`);
+    s.rel.name = n;
+  }
+  s.rel.on = on;
+}
+
+export function cleanTaskInput(input: Partial<TaskInput>): TaskInput {
+  const title = oneLine(input.title);
+  if (!title) throw new Error('Give the task a name.');
+  if (title.length > MAX_TITLE) throw new Error(`Keep the name to ${MAX_TITLE} characters.`);
+  const note = oneLine(input.note);
+  if (note.length > MAX_NOTE) throw new Error(`Keep the description to ${MAX_NOTE} characters.`);
+  return { title, note };
+}
+export function addTask(s: GameState, input: Partial<TaskInput>): RelTask {
+  if (s.rel.tasks.filter((t) => t.status === 'open').length >= MAX_TASKS) throw new Error(`You can have ${MAX_TASKS} tasks at a time.`);
+  if (s.rel.tasks.length >= MAX_TASKS_KEPT) throw new Error("That's plenty for today. Finished tasks clear tomorrow.");
+  const t: RelTask = { id: s.nextId++, ...cleanTaskInput(input), status: 'open', doneAt: null };
+  s.rel.tasks.push(t);
+  return t;
+}
+export function editTask(s: GameState, id: number, input: Partial<TaskInput>): RelTask {
+  const t = s.rel.tasks.find((x) => x.id === id);
+  if (!t) throw new Error('That task no longer exists.');
+  return Object.assign(t, cleanTaskInput(input));
+}
+export function deleteTask(s: GameState, id: number): void { s.rel.tasks = s.rel.tasks.filter((t) => t.id !== id); }
+
+export function completeTask(s: GameState, id: number, now: number): RelTask | null {
+  const t = s.rel.tasks.find((x) => x.id === id);
+  if (!t || t.status === 'done') return null;
+  t.status = 'done';
+  t.doneAt = now;
+  s.rel.love = clamp(s.rel.love + LOVE.task);
+  s.rel.doneDay = dayKey(now);
+  s.respect += LOVE.respect;
+  countForStreak(s, now);
+  return t;
 }
 
 export function durationText(ms: number): string {
@@ -397,5 +498,25 @@ export function validateState(raw: unknown): GameState {
   out.burnt = raw.burnt === true;
   if (isObj(raw.warned)) for (const k of STATS) out.warned[k] = raw.warned[k] === true;
   out.seenIntro = raw.seenIntro === true;
+  // Saves from before the relationship existed have no rel and keep freshState's
+  if (raw.rel !== undefined) out.rel = validateRel(raw.rel, raw.nextId, ids, fail);
   return out;
+}
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+function validateRel(r: unknown, nextId: number, ids: Set<number>, fail: (what: string) => never): Relationship {
+  if (!isObj(r) || typeof r.on !== 'boolean' || !str(r.name, MAX_NAME) || (r.on && !r.name.trim())) return fail('rel');
+  if (!num(r.love, 0, 100)) fail('rel.love');
+  if (!(r.doneDay === null || (str(r.doneDay, 10) && DAY_RE.test(r.doneDay)))) fail('rel.doneDay');
+  if (!Array.isArray(r.tasks) || r.tasks.length > MAX_TASKS_KEPT) fail('rel.tasks');
+  const tasks = (r.tasks as unknown[]).map((t, i): RelTask => {
+    if (!isObj(t) || !int(t.id, 1, 1e12) || ids.has(t.id) || t.id >= nextId) return fail(`rel.tasks[${i}].id`);
+    ids.add(t.id);
+    if (!str(t.title, MAX_TITLE) || !t.title.trim() || !str(t.note, MAX_NOTE)) fail(`rel.tasks[${i}].text`);
+    if (t.status !== 'open' && t.status !== 'done') fail(`rel.tasks[${i}].status`);
+    if (!(t.doneAt === null || time(t.doneAt))) fail(`rel.tasks[${i}].doneAt`);
+    return { id: t.id, title: t.title, note: t.note, status: t.status, doneAt: t.doneAt };
+  });
+  if (tasks.filter((t) => t.status === 'open').length > MAX_TASKS) fail('rel.tasks');
+  return { on: r.on, name: r.name, love: r.love, doneDay: r.doneDay, tasks };
 }

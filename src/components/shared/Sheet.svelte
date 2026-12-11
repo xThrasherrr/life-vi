@@ -1,4 +1,4 @@
-<!-- A full-height sheet over the game (Alerts, Settings, the mission form): a title tab, a close button and the content below. -->
+<!-- A full-height sheet over the game (Alerts, Settings, the mission form, the relationship page): a title tab, a close button and the content below. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
@@ -10,13 +10,14 @@
     closeLabel: string;
     onclose: () => void;
     focus?: string; // selector for what gets focus when it opens; the close button by default
+    sunset?: boolean; // the relationship page's dusk backdrop instead of the plain blur
     children: Snippet;
   }
 
-  let { id, title, closeLabel, onclose, focus, children }: Props = $props();
+  let { id, title, closeLabel, onclose, focus, sunset = false, children }: Props = $props();
 </script>
 
-<Overlay kind="sheet" labelledby="{id}-title" {focus}>
+<Overlay kind={sunset ? 'sunset' : 'sheet'} labelledby="{id}-title" {focus}>
   <div class="sheet">
     <div class="sheet-head">
       <div class="tabs"><h2 class="tab is-on" id="{id}-title">{title}</h2></div>

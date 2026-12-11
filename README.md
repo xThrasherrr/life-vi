@@ -71,6 +71,14 @@ The bars only drain while you're awake, and they keep going while the app is clo
 - Each mission past its deadline adds a red star, up to six, plus a red badge with that mission's icon. Being awake between midnight and 5 AM adds a star too. Tap the stars to see why you're wanted.
 - You can have 8 missions at a time. Finished one-time missions clear away the next day, and daily ones reset every morning.
 
+### Your relationship
+
+- In Settings, tick **I have a partner** and enter their name. A heart appears next to the gear, and tapping it opens their page.
+- Add tasks for them, like "Get Sam a coffee after work", with an optional description. Tick a task's box when it's done. You can have 12 open at a time, and finished ones clear away the next day.
+- The love level goes from 1 to 4: Running on Fumes, Just Getting By, Head Over Heels and On Fire. Each finished task adds 10 love, and each day you finish none takes 5 away. If it drops a level, your partner sends you a message.
+- A finished task also earns 25 Respect and counts toward your streak.
+- Untick **I have a partner** to hide the page. Their name, tasks and love level stay saved for when you turn it back on.
+
 ### Respect, streak and skills
 
 - **Respect** (purple number, top right) goes up by 50 every time you complete a mission.
